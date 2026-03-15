@@ -1,0 +1,4 @@
+# file: /Users/sushanth/Code/slop/slopathon/financial_analysis_tool/models.py
+# hypothesis_version: 6.151.9
+
+['corrupted_document', 'decline', 'growth', 'unreachable_url', 'unsupported_format']

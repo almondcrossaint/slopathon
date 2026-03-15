@@ -1,0 +1,4 @@
+# file: /Users/sushanth/Code/slop/slopathon/financial_analysis_tool/analyzer.py
+# hypothesis_version: 6.151.9
+
+[100, 500, '...', '\\n\\s*\\n', '^\\s*[•\\-\\*]\\s+', '^\\s*\\d+\\.\\s+', 'current_ratio', 'debt_to_equity', 'denominator is zero', 'dividends_per_share', 'eps', 'financing_cash_flow', 'gross_profit', 'interest_coverage', 'investing_cash_flow', 'net_income', 'net_profit_margin', 'operating_cash_flow', 'operating_income', 'quick_ratio', 'revenue', 'roa', 'roe', 'shareholders_equity', 'total_assets', 'total_liabilities']

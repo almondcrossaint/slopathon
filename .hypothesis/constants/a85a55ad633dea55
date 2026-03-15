@@ -1,0 +1,4 @@
+# file: /Users/sushanth/Code/slop/slopathon/financial_analysis_tool/analyzer.py
+# hypothesis_version: 6.151.9
+
+['current_ratio', 'debt_to_equity', 'denominator is zero', 'interest_coverage', 'net_profit_margin', 'quick_ratio', 'roa', 'roe']

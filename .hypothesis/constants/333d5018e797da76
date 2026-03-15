@@ -1,0 +1,4 @@
+# file: /Users/sushanth/Code/slop/slopathon/financial_analysis_tool/extractor.py
+# hypothesis_version: 6.151.9
+
+[1.0, 1000, 1000000, 1000000000, '(', '()', ')', ',', 'USD', 'USD billions', 'USD millions', 'USD thousands', 'basic\\s+eps', 'billion', 'diluted\\s+eps', 'gross\\s+profit', 'million', 'net\\s+earnings', 'net\\s+income', 'net\\s+revenue', 'operating\\s+income', 'revenue', 'risk\\s+factors', 'thousand', 'total\\s+assets', 'total\\s+equity', 'total\\s+liabilities', 'total\\s+revenue']

@@ -1,0 +1,4 @@
+# file: /Users/sushanth/Code/slop/slopathon/financial_analysis_tool/ingester.py
+# hypothesis_version: 6.151.9
+
+['.pdf', 'corrupted_document', 'http://', 'https://', 'unreachable_url', 'unsupported_format']

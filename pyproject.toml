@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "financial-analysis-tool"
+version = "0.1.0"
+description = "Pipeline for ingesting and analyzing annual financial reports"
+requires-python = ">=3.11"
+dependencies = [
+    "pdfplumber>=0.11",
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["financial_analysis_tool*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

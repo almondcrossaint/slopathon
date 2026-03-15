@@ -31,7 +31,7 @@ class StructuredDocument:
 @dataclass
 class MetricValue:
     value: float | None
-    unit: str | None             # e.g. "USD millions"
+    unit: str | None             # e.g. "INR millions"
     available: bool
     unavailable_reason: str | None
 

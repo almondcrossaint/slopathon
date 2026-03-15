@@ -7,7 +7,9 @@ from __future__ import annotations
 
 from financial_analysis_tool.models import (
     AnalysisResult,
+    BatchResult,
     ExtractionResult,
+    FailedDocument,
     MetricValue,
     RatioValue,
     TrendFlag,
@@ -310,3 +312,23 @@ def analyze(extraction: ExtractionResult, extractions: list[ExtractionResult] | 
         top_risk_factors=_extract_risk_factors(extraction.risk_factors_text),
         errors=[],
     )
+
+
+def analyze_batch(extractions: list[ExtractionResult]) -> BatchResult:
+    """Analyze a batch of ExtractionResults independently.
+
+    Each extraction is processed via analyze(). Failures are collected as
+    FailedDocument entries without interrupting the remaining documents.
+    comparative_table is left as None here; it is populated by Report_Generator.
+    """
+    successful: list[AnalysisResult] = []
+    failed: list[FailedDocument] = []
+
+    for extraction in extractions:
+        try:
+            result = analyze(extraction)
+            successful.append(result)
+        except Exception as e:
+            failed.append(FailedDocument(source=extraction.source, error=str(e)))
+
+    return BatchResult(successful=successful, failed=failed, comparative_table=None)

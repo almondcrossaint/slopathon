@@ -8,6 +8,9 @@ from .models import ExtractionResult, MetricValue, StructuredDocument
 
 _NOT_FOUND = MetricValue(value=None, unit=None, available=False, unavailable_reason="not found in document")
 
+# USD → INR exchange rate (approximate mid-market rate as of March 15, 2026)
+_USD_TO_INR = 85.50
+
 # Regex to capture a number (with optional commas, parentheses for negatives, decimal)
 _NUM = r"[\s:$]*([\(\-]?\s*[\d,]+(?:\.\d+)?\s*\)?)(?:\s*(million|billion|thousand))?"
 
@@ -40,19 +43,19 @@ def _find_metric(text: str, patterns: list[str]) -> MetricValue:
             if value is None:
                 continue
             multiplier = 1.0
-            unit = "USD"
+            unit = "INR"
             if multiplier_str:
                 ms = multiplier_str.lower()
                 if ms == "billion":
                     multiplier = 1_000_000_000
-                    unit = "USD billions"
+                    unit = "INR (converted from USD billions)"
                 elif ms == "million":
                     multiplier = 1_000_000
-                    unit = "USD millions"
+                    unit = "INR (converted from USD millions)"
                 elif ms == "thousand":
                     multiplier = 1_000
-                    unit = "USD thousands"
-            return MetricValue(value=value * multiplier, unit=unit, available=True, unavailable_reason=None)
+                    unit = "INR (converted from USD thousands)"
+            return MetricValue(value=value * multiplier * _USD_TO_INR, unit=unit, available=True, unavailable_reason=None)
     return _NOT_FOUND
 
 

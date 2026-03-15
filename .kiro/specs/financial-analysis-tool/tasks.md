@@ -96,57 +96,57 @@ Implement the financial analysis pipeline in Python, building each component inc
     - Test no flag when fewer than 3 consecutive years
     - _Requirements: 4.1, 4.2, 4.3_
 
-- [-] 7. Checkpoint — Ensure all analyzer tests pass
+- [x] 7. Checkpoint — Ensure all analyzer tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
-- [ ] 8. Implement Report_Generator
-  - [~] 8.1 Implement `to_json(result)` in `report_generator.py`
+- [x] 8. Implement Report_Generator
+  - [x] 8.1 Implement `to_json(result)` in `report_generator.py`
     - Serialize `AnalysisResult` to a JSON string
     - Ensure output is schema-valid (all required fields present)
     - _Requirements: 6.1, 6.2_
 
-  - [~] 8.2 Implement `to_markdown(result)` in `report_generator.py`
+  - [x] 8.2 Implement `to_markdown(result)` in `report_generator.py`
     - Format `AnalysisResult` as a structured Markdown report including metrics, ratios, trends, and qualitative summaries
     - _Requirements: 6.1, 6.3_
 
-  - [~] 8.3 Write property test for Markdown round-trip
+  - [x] 8.3 Write property test for Markdown round-trip
     - **Property 4: parse(to_markdown(result)) re-generated produces an equivalent Markdown document**
     - **Validates: Requirements 6.4, 7.3**
 
-  - [~] 8.4 Implement `to_comparative_table(results)` in `report_generator.py`
+  - [x] 8.4 Implement `to_comparative_table(results)` in `report_generator.py`
     - Produce a Markdown table summarizing key metrics across all successfully analyzed companies
     - _Requirements: 6.5, 8.4_
 
-  - [~] 8.5 Write unit tests for Report_Generator
+  - [x] 8.5 Write unit tests for Report_Generator
     - Test JSON output contains all required fields
     - Test Markdown output contains sections for metrics, ratios, trends, and qualitative summaries
     - Test comparative table includes all companies
     - _Requirements: 6.1, 6.2, 6.3, 6.5, 8.4_
 
-- [ ] 9. Implement batch processing and pipeline wiring
-  - [~] 9.1 Implement `analyze_batch(extractions)` in `analyzer.py`
+- [x] 9. Implement batch processing and pipeline wiring
+  - [x] 9.1 Implement `analyze_batch(extractions)` in `analyzer.py`
     - Process each `ExtractionResult` independently
     - Collect `AnalysisResult` and `FailedDocument` entries into a `BatchResult`
     - Continue processing remaining documents when one fails
     - _Requirements: 8.1, 8.2, 8.3_
 
-  - [~] 9.2 Wire the full pipeline in `pipeline.py`
+  - [x] 9.2 Wire the full pipeline in `pipeline.py`
     - Implement `run(sources: list[str]) -> BatchResult` that chains `Report_Ingester → Financial_Extractor → Analyzer → Report_Generator`
     - Isolate per-document failures so they do not affect other documents
     - Attach comparative summary table to `BatchResult` when multiple companies succeed
     - _Requirements: 6.5, 8.1, 8.2, 8.3, 8.4_
 
-  - [~] 9.3 Write property test for batch isolation
+  - [x] 9.3 Write property test for batch isolation
     - **Property 5: A failure in one document's pipeline does not affect the results of other documents in the same batch**
     - **Validates: Requirements 8.3**
 
-  - [~] 9.4 Write unit tests for batch processing
+  - [x] 9.4 Write unit tests for batch processing
     - Test batch with all successful documents
     - Test batch where one document fails — others still produce results
     - Test comparative table is present when ≥2 companies succeed
     - _Requirements: 8.1, 8.2, 8.3, 8.4_
 
-- [ ] 10. Final checkpoint — Ensure all tests pass
+- [x] 10. Final checkpoint — Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
 
 ## Notes

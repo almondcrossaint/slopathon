@@ -2,54 +2,68 @@ import dataclasses
 import json
 from datetime import datetime, timezone
 
+import vertexai
+from vertexai.generative_models import GenerativeModel
+
 from backend.modules.models import Analysis
 
 CONSOLIDATION_PROMPT = (
-    "Given these section summaries, return a JSON with the following fields: "
+    "Given these section summaries, return a JSON object with the following fields: "
     "overview (string), strengths (list of strings), risks (list of strings), "
     "red_flags (list of strings), credibility_score (integer 1-10), "
     "credibility_reason (string). "
     "Evaluate whether management's narrative aligns with reported financial data "
     "when computing credibility_score. "
     "If credibility_score is below 5, credibility_reason must explicitly describe "
-    "the specific discrepancy.\n\nSection summaries:\n{summaries}"
+    "the specific discrepancy. "
+    "Return ONLY valid JSON, no markdown, no explanation.\n\nSection summaries:\n{summaries}"
 )
 
-MODEL_ID = "anthropic.claude-3-haiku-20240307-v1:0"
+MODEL_NAME = "gemini-1.5-flash"
 
 
-def _invoke(bedrock_client, prompt: str) -> str:
-    """Invoke Bedrock and return the response text."""
-    body = json.dumps({
-        "anthropic_version": "bedrock-2023-05-31",
-        "max_tokens": 1024,
-        "messages": [{"role": "user", "content": prompt}],
-    })
-    response = bedrock_client.invoke_model(modelId=MODEL_ID, body=body)
-    response_body = json.loads(response["body"].read())
-    return response_body["content"][0]["text"]
+def _invoke(project: str, location: str, prompt: str) -> str:
+    """Call Vertex AI Gemini and return the response text."""
+    vertexai.init(project=project, location=location)
+    model = GenerativeModel(MODEL_NAME)
+    response = model.generate_content(prompt)
+    return response.text
 
 
-def consolidate(summaries: list[dict], company_name: str, year: str, bedrock_client) -> dict:
+def consolidate(
+    summaries: list[dict],
+    company_name: str,
+    year: str,
+    project: str,
+    location: str = "us-central1",
+) -> dict:
     """
-    Call Bedrock with CONSOLIDATION_PROMPT.
+    Call Vertex AI with CONSOLIDATION_PROMPT.
     Retries once with explicit JSON schema instruction if response cannot be parsed.
     Returns a validated Analysis dict.
     """
     summaries_json = json.dumps(summaries)
     prompt = CONSOLIDATION_PROMPT.format(summaries=summaries_json)
 
-    raw = _invoke(bedrock_client, prompt)
+    raw = _invoke(project, location, prompt)
+
+    # Strip markdown code fences if present
+    raw = raw.strip()
+    if raw.startswith("```"):
+        raw = raw.split("```")[1]
+        if raw.startswith("json"):
+            raw = raw[4:]
+        raw = raw.strip()
 
     parsed = None
     try:
         parsed = json.loads(raw)
     except (json.JSONDecodeError, ValueError):
-        retry_prompt = prompt + "\nReturn ONLY valid JSON, no markdown, no explanation."
-        raw = _invoke(bedrock_client, retry_prompt)
-        parsed = json.loads(raw)
+        retry_prompt = prompt + "\nReturn ONLY valid JSON with no markdown fences."
+        raw2 = _invoke(project, location, retry_prompt)
+        raw2 = raw2.strip().lstrip("```json").lstrip("```").rstrip("```").strip()
+        parsed = json.loads(raw2)
 
-    # Validate and clamp credibility_score
     score = parsed.get("credibility_score")
     if not isinstance(score, int):
         score = int(score)

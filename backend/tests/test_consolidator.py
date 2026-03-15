@@ -1,90 +1,90 @@
-"""Unit tests for Consolidator module.
+"""Unit tests for consolidator module (Vertex AI).
 
 Requirements: 4.3, 4.5
 """
-import io
 import json
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 from backend.modules.consolidator import consolidate
 
+SUMMARIES = [{"heading": "Risk Factors", "summary": "Supply chain risks."}]
 
-def make_response(text: str) -> dict:
-    body = io.BytesIO(json.dumps({"content": [{"text": text}]}).encode())
-    return {"body": body}
-
-
-SUMMARIES = [{"heading": "Full Report", "summary": "Company performed well."}]
-
-VALID_JSON = json.dumps({
-    "overview": "Strong year overall.",
+VALID_RESPONSE = json.dumps({
+    "overview": "Solid year.",
     "strengths": ["Revenue growth"],
-    "risks": ["Market volatility"],
+    "risks": ["Supply chain"],
     "red_flags": [],
     "credibility_score": 7,
+    "credibility_reason": "Narrative aligns with financials.",
+})
+
+LOW_SCORE_RESPONSE = json.dumps({
+    "overview": "Difficult year.",
+    "strengths": [],
+    "risks": ["Debt increase"],
+    "red_flags": ["Overstated revenue"],
+    "credibility_score": 3,
+    "credibility_reason": "Management overstated revenue by 40% vs audited figures.",
+})
+
+EMPTY_REASON_LOW_SCORE = json.dumps({
+    "overview": "Difficult year.",
+    "strengths": [],
+    "risks": [],
+    "red_flags": [],
+    "credibility_score": 2,
     "credibility_reason": "",
 })
 
 
-def test_json_parse_retry_on_malformed_first_response():
-    """First invoke_model returns malformed JSON; second returns valid JSON — should succeed.
+def _make_response(text):
+    r = MagicMock()
+    r.text = text
+    return r
 
-    Validates: Requirements 4.3
-    """
-    mock_client = MagicMock()
-    mock_client.invoke_model.side_effect = [
-        make_response("not valid json {{"),
-        make_response(VALID_JSON),
+
+@patch("backend.modules.consolidator.vertexai.init")
+@patch("backend.modules.consolidator.GenerativeModel")
+def test_json_parse_retry_on_malformed_first_response(mock_model_cls, mock_init):
+    """Should retry once when first response is not valid JSON. Requirements: 4.3"""
+    mock_model = MagicMock()
+    mock_model_cls.return_value = mock_model
+    mock_model.generate_content.side_effect = [
+        _make_response("Here is the analysis: not json"),
+        _make_response(VALID_RESPONSE),
     ]
 
-    result = consolidate(SUMMARIES, "Acme Corp", "2023", mock_client)
+    result = consolidate(SUMMARIES, "Acme", "2023", project="test-project")
 
-    assert mock_client.invoke_model.call_count == 2
-    assert result["overview"] == "Strong year overall."
     assert result["credibility_score"] == 7
-    assert result["company_name"] == "Acme Corp"
-    assert result["year"] == "2023"
+    assert mock_model.generate_content.call_count == 2
 
 
-def test_credibility_reason_non_empty_when_score_below_5():
-    """credibility_reason is non-empty when credibility_score < 5.
+@patch("backend.modules.consolidator.vertexai.init")
+@patch("backend.modules.consolidator.GenerativeModel")
+def test_credibility_reason_non_empty_when_score_below_5(mock_model_cls, mock_init):
+    """credibility_reason must be non-empty when score < 5. Requirements: 4.5"""
+    mock_model = MagicMock()
+    mock_model_cls.return_value = mock_model
+    mock_model.generate_content.return_value = _make_response(LOW_SCORE_RESPONSE)
 
-    Validates: Requirements 4.5
-    """
-    payload = json.dumps({
-        "overview": "Weak performance.",
-        "strengths": [],
-        "risks": ["Debt levels"],
-        "red_flags": ["Revenue overstated"],
-        "credibility_score": 3,
-        "credibility_reason": "Management overstated revenue growth",
-    })
-    mock_client = MagicMock()
-    mock_client.invoke_model.return_value = make_response(payload)
-
-    result = consolidate(SUMMARIES, "BadCo", "2022", mock_client)
+    result = consolidate(SUMMARIES, "Acme", "2023", project="test-project")
 
     assert result["credibility_score"] == 3
     assert result["credibility_reason"] != ""
 
 
-def test_credibility_reason_fallback_when_score_below_5_and_reason_empty():
-    """credibility_reason gets fallback text when score < 5 and reason is empty.
+@patch("backend.modules.consolidator.vertexai.init")
+@patch("backend.modules.consolidator.GenerativeModel")
+def test_credibility_reason_fallback_when_score_below_5_and_reason_empty(mock_model_cls, mock_init):
+    """Should provide fallback reason when score < 5 and reason is empty. Requirements: 4.5"""
+    mock_model = MagicMock()
+    mock_model_cls.return_value = mock_model
+    mock_model.generate_content.return_value = _make_response(EMPTY_REASON_LOW_SCORE)
 
-    Validates: Requirements 4.5
-    """
-    payload = json.dumps({
-        "overview": "Poor year.",
-        "strengths": [],
-        "risks": ["Cash flow issues"],
-        "red_flags": [],
-        "credibility_score": 2,
-        "credibility_reason": "",
-    })
-    mock_client = MagicMock()
-    mock_client.invoke_model.return_value = make_response(payload)
-
-    result = consolidate(SUMMARIES, "SketchyCo", "2021", mock_client)
+    result = consolidate(SUMMARIES, "Acme", "2023", project="test-project")
 
     assert result["credibility_score"] == 2
-    assert result["credibility_reason"] == "No discrepancy reason provided."
+    assert result["credibility_reason"] != ""

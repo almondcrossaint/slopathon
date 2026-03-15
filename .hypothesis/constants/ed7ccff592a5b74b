@@ -1,0 +1,4 @@
+# file: C:\slopathon\backend\functions\analysis_handler\main.py
+# hypothesis_version: 6.151.9
+
+[200, 400, 404, 422, 500, 'GCP_LOCATION', 'GCP_PROJECT', 'GCS_BUCKET', 'Invalid JSON body', 'analyses', 'annual-reports', 'application/json', 'company_name', 'error', 'gcs_key', 'us-central1', 'year']

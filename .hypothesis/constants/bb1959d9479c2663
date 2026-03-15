@@ -1,0 +1,4 @@
+# file: C:\slopathon\backend\functions\upload_handler\main.py
+# hypothesis_version: 6.151.9
+
+[b'%PDF', 200, 400, 500, 52428800, 'GCP_PROJECT', 'GCS_BUCKET', 'annual-reports', 'application/pdf', 'company_name', 'error', 'file', 'gcs_key', 'reports', 'uploaded_at', 'year']

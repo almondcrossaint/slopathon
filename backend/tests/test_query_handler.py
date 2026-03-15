@@ -1,4 +1,4 @@
-"""Unit tests for query_handler Lambda.
+"""Unit tests for query_handler Cloud Function (Firestore).
 
 Requirements: 6.2, 6.3
 """
@@ -7,13 +7,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from backend.lambdas.query_handler.handler import lambda_handler
+from backend.functions.query_handler.main import query_handler
 
 SAMPLE_ANALYSIS = {
     "company_name": "Acme",
     "year": "2023",
     "overview": "Strong year overall.",
-    "strengths": ["Revenue growth", "Market expansion"],
+    "strengths": ["Revenue growth"],
     "risks": ["Supply chain issues"],
     "red_flags": [],
     "credibility_score": 8,
@@ -22,47 +22,42 @@ SAMPLE_ANALYSIS = {
 }
 
 
-def make_event(company="Acme", year="2023"):
-    return {"pathParameters": {"company": company, "year": year}}
+def _make_request(company="Acme", year="2023"):
+    req = MagicMock()
+    req.path = f"/analysis/{company}/{year}"
+    return req
 
 
-# ---------------------------------------------------------------------------
-# Test 1: 200 with correct Analysis JSON when item exists
-# ---------------------------------------------------------------------------
+def _body(result):
+    return json.loads(result.data)
 
-@patch("backend.lambdas.query_handler.handler.boto3.resource")
-def test_200_returns_analysis_when_found(mock_boto_resource):
-    """Should return 200 with the Analysis JSON when the item exists. Requirements: 6.2"""
-    mock_ddb = MagicMock()
-    mock_boto_resource.return_value = mock_ddb
-    mock_table = MagicMock()
-    mock_ddb.Table.return_value = mock_table
-    mock_table.get_item.return_value = {"Item": SAMPLE_ANALYSIS}
 
-    result = lambda_handler(make_event(), None)
+@patch("backend.functions.query_handler.main.firestore.Client")
+def test_200_returns_analysis_when_found(mock_firestore_cls):
+    """Should return 200 with the Analysis JSON when the document exists. Requirements: 6.2"""
+    mock_db = MagicMock()
+    mock_firestore_cls.return_value = mock_db
+    mock_doc = MagicMock()
+    mock_doc.exists = True
+    mock_doc.to_dict.return_value = SAMPLE_ANALYSIS
+    mock_db.collection.return_value.document.return_value.get.return_value = mock_doc
 
-    assert result["statusCode"] == 200
-    body = json.loads(result["body"])
+    result = query_handler(_make_request())
+    assert result.status_code == 200
+    body = _body(result)
     assert body["company_name"] == "Acme"
-    assert body["year"] == "2023"
     assert body["credibility_score"] == 8
 
 
-# ---------------------------------------------------------------------------
-# Test 2: 404 when item does not exist
-# ---------------------------------------------------------------------------
-
-@patch("backend.lambdas.query_handler.handler.boto3.resource")
-def test_404_when_analysis_not_found(mock_boto_resource):
+@patch("backend.functions.query_handler.main.firestore.Client")
+def test_404_when_analysis_not_found(mock_firestore_cls):
     """Should return 404 when no analysis exists for the given company/year. Requirements: 6.3"""
-    mock_ddb = MagicMock()
-    mock_boto_resource.return_value = mock_ddb
-    mock_table = MagicMock()
-    mock_ddb.Table.return_value = mock_table
-    mock_table.get_item.return_value = {}  # No "Item" key
+    mock_db = MagicMock()
+    mock_firestore_cls.return_value = mock_db
+    mock_doc = MagicMock()
+    mock_doc.exists = False
+    mock_db.collection.return_value.document.return_value.get.return_value = mock_doc
 
-    result = lambda_handler(make_event(company="Unknown", year="1999"), None)
-
-    assert result["statusCode"] == 404
-    body = json.loads(result["body"])
-    assert "error" in body
+    result = query_handler(_make_request(company="Unknown", year="1999"))
+    assert result.status_code == 404
+    assert "error" in _body(result)

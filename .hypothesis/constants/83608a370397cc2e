@@ -1,0 +1,4 @@
+# file: C:\slopathon\backend\modules\section_summarizer.py
+# hypothesis_version: 6.151.9
+
+['content', 'gemini-1.5-flash', 'heading', 'summary', 'us-central1']

@@ -1,167 +1,76 @@
-"""Unit tests for upload_handler Lambda.
+"""Unit tests for upload_handler Cloud Function (GCS + Firestore).
 
 Requirements: 1.1, 1.3, 1.4, 1.5
 """
 import json
-import uuid
 from unittest.mock import MagicMock, patch
 
-import botocore.exceptions
 import pytest
 
-from backend.lambdas.upload_handler.handler import lambda_handler
+from backend.functions.upload_handler.main import upload_handler
 
 VALID_PDF = b"%PDF-1.4 fake pdf content"
 
 
-def build_multipart_event(file_bytes, company_name, year, content_type="application/pdf"):
-    boundary = uuid.uuid4().hex
-    body = b""
-    # file field
-    body += f"--{boundary}\r\n".encode()
-    body += f'Content-Disposition: form-data; name="file"; filename="report.pdf"\r\n'.encode()
-    body += f"Content-Type: {content_type}\r\n\r\n".encode()
-    body += file_bytes + b"\r\n"
-    # company_name field
-    body += f"--{boundary}\r\n".encode()
-    body += b'Content-Disposition: form-data; name="company_name"\r\n\r\n'
-    body += company_name.encode() + b"\r\n"
-    # year field
-    body += f"--{boundary}\r\n".encode()
-    body += b'Content-Disposition: form-data; name="year"\r\n\r\n'
-    body += year.encode() + b"\r\n"
-    body += f"--{boundary}--\r\n".encode()
-
-    return {
-        "body": body,
-        "isBase64Encoded": False,
-        "headers": {"content-type": f"multipart/form-data; boundary={boundary}"},
-    }
+def _make_request(file_bytes=None, company_name="Acme", year="2023",
+                  omit_file=False, omit_company=False):
+    req = MagicMock()
+    req.files = {}
+    req.form = {}
+    if not omit_file and file_bytes is not None:
+        mock_file = MagicMock()
+        mock_file.read.return_value = file_bytes
+        req.files["file"] = mock_file
+    if not omit_company:
+        req.form["company_name"] = company_name
+    req.form["year"] = year
+    return req
 
 
-def build_multipart_event_no_file(company_name, year):
-    """Build a multipart event that omits the file field."""
-    boundary = uuid.uuid4().hex
-    body = b""
-    body += f"--{boundary}\r\n".encode()
-    body += b'Content-Disposition: form-data; name="company_name"\r\n\r\n'
-    body += company_name.encode() + b"\r\n"
-    body += f"--{boundary}\r\n".encode()
-    body += b'Content-Disposition: form-data; name="year"\r\n\r\n'
-    body += year.encode() + b"\r\n"
-    body += f"--{boundary}--\r\n".encode()
+def _body(result):
+    return json.loads(result.data)
 
-    return {
-        "body": body,
-        "isBase64Encoded": False,
-        "headers": {"content-type": f"multipart/form-data; boundary={boundary}"},
-    }
-
-
-def build_multipart_event_no_company(file_bytes, year):
-    """Build a multipart event that omits the company_name field."""
-    boundary = uuid.uuid4().hex
-    body = b""
-    body += f"--{boundary}\r\n".encode()
-    body += f'Content-Disposition: form-data; name="file"; filename="report.pdf"\r\n'.encode()
-    body += b"Content-Type: application/pdf\r\n\r\n"
-    body += file_bytes + b"\r\n"
-    body += f"--{boundary}\r\n".encode()
-    body += b'Content-Disposition: form-data; name="year"\r\n\r\n'
-    body += year.encode() + b"\r\n"
-    body += f"--{boundary}--\r\n".encode()
-
-    return {
-        "body": body,
-        "isBase64Encoded": False,
-        "headers": {"content-type": f"multipart/form-data; boundary={boundary}"},
-    }
-
-
-# ---------------------------------------------------------------------------
-# Test 1: 400 on non-PDF file bytes
-# ---------------------------------------------------------------------------
 
 def test_400_on_non_pdf_file():
     """File bytes that don't start with %PDF should return 400. Requirements: 1.3"""
-    event = build_multipart_event(b"not a pdf", "Acme", "2023")
-    result = lambda_handler(event, None)
-    assert result["statusCode"] == 400
-    body = json.loads(result["body"])
-    assert "error" in body
+    result = upload_handler(_make_request(file_bytes=b"not a pdf"))
+    assert result.status_code == 400
+    assert "error" in _body(result)
 
-
-# ---------------------------------------------------------------------------
-# Test 2: 400 on missing file field
-# ---------------------------------------------------------------------------
 
 def test_400_on_missing_file_field():
     """Event with no file field should return 400. Requirements: 1.1"""
-    event = build_multipart_event_no_file("Acme", "2023")
-    result = lambda_handler(event, None)
-    assert result["statusCode"] == 400
-    body = json.loads(result["body"])
-    assert "error" in body
+    result = upload_handler(_make_request(omit_file=True))
+    assert result.status_code == 400
+    assert "error" in _body(result)
 
-
-# ---------------------------------------------------------------------------
-# Test 3: 400 on missing company_name
-# ---------------------------------------------------------------------------
 
 def test_400_on_missing_company_name():
     """Event without company_name should return 400. Requirements: 1.1"""
-    event = build_multipart_event_no_company(VALID_PDF, "2023")
-    result = lambda_handler(event, None)
-    assert result["statusCode"] == 400
-    body = json.loads(result["body"])
-    assert "error" in body
+    result = upload_handler(_make_request(file_bytes=VALID_PDF, omit_company=True))
+    assert result.status_code == 400
+    assert "error" in _body(result)
 
 
-# ---------------------------------------------------------------------------
-# Test 4: 500 on S3 failure
-# ---------------------------------------------------------------------------
+@patch("backend.functions.upload_handler.main.storage.Client")
+def test_500_on_gcs_failure(mock_storage_cls):
+    """GCS upload failure should return 500. Requirements: 1.5"""
+    mock_client = MagicMock()
+    mock_storage_cls.return_value = mock_client
+    mock_client.bucket.return_value.blob.return_value.upload_from_string.side_effect = Exception("GCS is down")
 
-@patch("backend.lambdas.upload_handler.handler.boto3.client")
-def test_500_on_s3_failure(mock_boto_client):
-    """S3 put_object failure should return 500. Requirements: 1.5"""
-    mock_s3 = MagicMock()
-    mock_boto_client.return_value = mock_s3
-    mock_s3.put_object.side_effect = botocore.exceptions.ClientError(
-        {"Error": {"Code": "InternalError", "Message": "S3 is down"}},
-        "PutObject",
-    )
-
-    event = build_multipart_event(VALID_PDF, "Acme", "2023")
-    result = lambda_handler(event, None)
-
-    assert result["statusCode"] == 500
-    body = json.loads(result["body"])
-    assert "error" in body
+    result = upload_handler(_make_request(file_bytes=VALID_PDF))
+    assert result.status_code == 500
+    assert "error" in _body(result)
 
 
-# ---------------------------------------------------------------------------
-# Test 5: Successful upload returns correct s3_key
-# ---------------------------------------------------------------------------
+@patch("backend.functions.upload_handler.main.firestore.Client")
+@patch("backend.functions.upload_handler.main.storage.Client")
+def test_successful_upload_returns_gcs_key(mock_storage_cls, mock_firestore_cls):
+    """Valid PDF upload should return 200 with the correct gcs_key. Requirements: 1.4"""
+    mock_storage_cls.return_value = MagicMock()
+    mock_firestore_cls.return_value = MagicMock()
 
-@patch("backend.lambdas.upload_handler.handler.boto3.resource")
-@patch("backend.lambdas.upload_handler.handler.boto3.client")
-def test_successful_upload_returns_s3_key(mock_boto_client, mock_boto_resource):
-    """Valid PDF upload should return 200 with the correct s3_key. Requirements: 1.4"""
-    # Mock S3 client
-    mock_s3 = MagicMock()
-    mock_boto_client.return_value = mock_s3
-    mock_s3.put_object.return_value = {}
-
-    # Mock DynamoDB resource
-    mock_ddb = MagicMock()
-    mock_boto_resource.return_value = mock_ddb
-    mock_table = MagicMock()
-    mock_ddb.Table.return_value = mock_table
-    mock_table.put_item.return_value = {}
-
-    event = build_multipart_event(VALID_PDF, "Acme", "2023")
-    result = lambda_handler(event, None)
-
-    assert result["statusCode"] == 200
-    body = json.loads(result["body"])
-    assert body["s3_key"] == "reports/Acme_2023.pdf"
+    result = upload_handler(_make_request(file_bytes=VALID_PDF))
+    assert result.status_code == 200
+    assert _body(result)["gcs_key"] == "reports/Acme_2023.pdf"

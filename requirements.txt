@@ -1,5 +1,8 @@
 pdfplumber
-boto3
+google-cloud-storage
+google-cloud-firestore
+google-cloud-aiplatform
+functions-framework
 hypothesis
 pytest
 fpdf2

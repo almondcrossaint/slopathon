@@ -1,21 +1,37 @@
-import React, { useState } from "react";
-import AnalysisDashboard from "./components/AnalysisDashboard";
+import { useState } from "react";
 import UploadForm from "./components/UploadForm";
+import AnalysisDashboard from "./components/AnalysisDashboard";
+import "./App.css";
 
 export default function App() {
-  const [analysis, setAnalysis] = useState(null);
+    const [analysis, setAnalysis] = useState(null);
+    const [loading, setLoading] = useState(false);
 
-  return (
-    <main>
-      <h1>Annual Report Analyzer</h1>
-      {analysis === null ? (
-        <UploadForm onAnalysisReady={setAnalysis} />
-      ) : (
-        <>
-          <AnalysisDashboard analysis={analysis} />
-          <button onClick={() => setAnalysis(null)}>Analyze another report</button>
-        </>
-      )}
-    </main>
-  );
+    return (
+        <div className="app">
+            <header className="header">
+                <div className="header-inner">
+                    <div className="logo">
+                        <span className="logo-icon">◈</span>
+                        <span className="logo-text">KIRO<em>lens</em></span>
+                    </div>
+                    <nav className="nav">
+                        <span>Annual Report Analyzer</span>
+                    </nav>
+                </div>
+            </header>
+
+            <main className="main">
+                {!analysis ? (
+                    <UploadForm setAnalysis={setAnalysis} setLoading={setLoading} loading={loading} />
+                ) : (
+                    <AnalysisDashboard analysis={analysis} onReset={() => setAnalysis(null)} />
+                )}
+            </main>
+
+            <footer className="footer">
+                <span>Powered by AWS Bedrock · S3 · Lambda</span>
+            </footer>
+        </div>
+    );
 }

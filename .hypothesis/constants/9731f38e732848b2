@@ -1,0 +1,4 @@
+# file: C:\slopathon\backend\modules\consolidator.py
+# hypothesis_version: 6.151.9
+
+[1024, 'anthropic_version', 'bedrock-2023-05-31', 'body', 'content', 'credibility_reason', 'credibility_score', 'max_tokens', 'messages', 'overview', 'red_flags', 'risks', 'role', 'strengths', 'text', 'user']

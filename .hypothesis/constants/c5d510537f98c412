@@ -1,0 +1,4 @@
+# file: C:\slopathon\backend\lambdas\query_handler\handler.py
+# hypothesis_version: 6.151.9
+
+[200, 400, 404, 500, 'ANALYSES_TABLE', 'Analysis not found', 'Content-Type', 'Item', 'analyses', 'application/json', 'body', 'company', 'company_name', 'dynamodb', 'error', 'headers', 'pathParameters', 'statusCode', 'year']

@@ -1,0 +1,4 @@
+# file: C:\slopathon\backend\lambdas\analysis_handler\handler.py
+# hypothesis_version: 6.151.9
+
+[200, 400, 404, 422, 500, '404', 'ANALYSES_TABLE', 'BEDROCK_REGION', 'Body', 'Code', 'Content-Type', 'Error', 'Invalid JSON body', 'Item', 'NoSuchKey', 'S3_BUCKET', 'analyses', 'annual-reports', 'application/json', 'bedrock-runtime', 'body', 'company_name', 'dynamodb', 'error', 'headers', 's3', 's3_key', 'statusCode', 'us-east-1', 'year', '{}']

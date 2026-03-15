@@ -1,0 +1,4 @@
+# file: C:\slopathon\backend\modules\section_summarizer.py
+# hypothesis_version: 6.151.9
+
+[512, 'anthropic_version', 'bedrock-2023-05-31', 'body', 'content', 'heading', 'max_tokens', 'messages', 'role', 'summary', 'text', 'user']

@@ -1,0 +1,5 @@
+pdfplumber
+boto3
+hypothesis
+pytest
+fpdf2

@@ -1,0 +1,4 @@
+# file: C:\slopathon\backend\lambdas\upload_handler\handler.py
+# hypothesis_version: 6.151.9
+
+[b'\r\n\r\n', b'%PDF', b'Content-Type: ', 200, 400, 500, 52428800, 'Content-Type', 'REPORTS_TABLE', 'S3_BUCKET', 'annual-reports', 'application/json', 'application/pdf', 'body', 'company_name', 'content-disposition', 'content-type', 'dynamodb', 'error', 'file', 'headers', 'isBase64Encoded', 'multipart', 'name', 'reports', 's3', 's3_key', 'statusCode', 'uploaded_at', 'year']

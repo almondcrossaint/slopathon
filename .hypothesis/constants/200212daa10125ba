@@ -1,0 +1,4 @@
+# file: C:\slopathon\backend\modules\chunker.py
+# hypothesis_version: 6.151.9
+
+['(', ')', 'Business Overview', 'Financial Highlights', 'Full Report', 'Risk Factors', 'content', 'heading', '|']
